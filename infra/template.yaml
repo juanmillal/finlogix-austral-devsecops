@@ -19,14 +19,16 @@ Resources:
       VpcId: !Ref FinLogixVPC
       SecurityGroupIngress:
         - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
+          FromPort: 443
+          ToPort: 443
           CidrIp: 0.0.0.0/0
+          Description: Acceso HTTPS publico controlado al ALB
       SecurityGroupEgress:
         - IpProtocol: tcp
           FromPort: 8000
           ToPort: 8080
           CidrIp: 10.20.0.0/16
+          Description: Enrutamiento interno hacia contenedores en puertos 8000 y 8080
 
   FinLogixAppSecurityGroup:
     Type: AWS::EC2::SecurityGroup
@@ -38,19 +40,41 @@ Resources:
           FromPort: 8080
           ToPort: 8080
           SourceSecurityGroupId: !Ref FinLogixALBSecurityGroup
+          Description: Trafico Frontend permitido unicamente desde el ALB
         - IpProtocol: tcp
           FromPort: 8000
           ToPort: 8000
           SourceSecurityGroupId: !Ref FinLogixALBSecurityGroup
+          Description: Trafico Backend API permitido unicamente desde el ALB
       SecurityGroupEgress:
         - IpProtocol: tcp
           FromPort: 443
           ToPort: 443
           CidrIp: 0.0.0.0/0
+          Description: Salida HTTPS para descarga de dependencias y servicios AWS
+
+  FinLogixAccessLogsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      AccessControl: LogDeliveryWrite
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
 
   FinLogixArtifactsBucket:
     Type: AWS::S3::Bucket
     Properties:
+      LoggingConfiguration:
+        DestinationBucketName: !Ref FinLogixAccessLogsBucket
+        LogFilePrefix: s3-access-logs/
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
