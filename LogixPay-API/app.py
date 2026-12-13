@@ -14,6 +14,8 @@ def login(user: str, password: str):
         raise HTTPException(status_code=400, detail="Credenciales requeridas")
     return {"access_token": "jwt-token-simulado", "token_type": "bearer"}
 
+AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+
 @app.get("/api/v1/liquidaciones")
 def get_liquidaciones(authorization: str = Header(None)):
     if not authorization or not authorization.startswith("Bearer "):
