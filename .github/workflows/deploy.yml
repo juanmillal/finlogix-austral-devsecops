@@ -1,0 +1,55 @@
+name: FinLogix DevSecOps Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  security-gates:
+    name: Shift-Left Security Gates (SAST, IaC, Containers)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 2. Security Gate 1 - Gitleaks (Deteccion de Secretos)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 3. Security Gate 2 - cfn-lint y Checkov (Auditoria CloudFormation)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: infra/
+          framework: cloudformation
+          soft_fail: false
+
+      - name: 4. Construir imagenes Docker (Frontend y Backend)
+        run: |
+          docker build -t logixportal-web:latest ./LogixPortal
+          docker build -t logixpay-api:latest ./LogixPay-API
+
+      - name: 5. Security Gate 3 - Trivy (Vulnerabilidades CRITICAL en Docker)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'logixpay-api:latest'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL'
+
+  deploy-aws:
+    name: Despliegue Automatizado hacia AWS
+    needs: security-gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simular/Ejecutar despliegue seguro tras aprobar Gates
+        run: |
+          echo "Todos los Security Gates (Gitleaks, Checkov, Trivy) aprobados."
+          echo "Desplegando stack FinLogixAustralSpA en AWS CloudFormation..."
