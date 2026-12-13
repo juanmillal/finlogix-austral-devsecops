@@ -54,6 +54,7 @@ Resources:
           Description: Salida HTTPS para descarga de dependencias y servicios AWS
 
   FinLogixAccessLogsBucket:
+    # checkov:skip=CKV_AWS_18:Bucket dedicado exclusivamente a recibir logs de acceso S3 (evita bucle infinito de logs)
     Type: AWS::S3::Bucket
     Properties:
       AccessControl: LogDeliveryWrite
